@@ -1,0 +1,84 @@
+from flask import Flask, request, render_template_string
+import sqlite3
+
+app = Flask(__name__)
+
+HTML = """
+<h2>Agendamento Lavanderia</h2>
+<form method="post">
+Solicitante: <input name="solicitante"><br><br>
+Setor: <input name="setor"><br><br>
+
+Material:
+<select name="material">
+  <option>Caixa</option>
+  <option>Forma</option>
+</select><br><br>
+
+Cor:
+<select name="cor">
+  <option>Branca</option>
+  <option>Verde</option>
+  <option>Amarela</option>
+  <option>Marrom</option>
+</select><br><br>
+
+Quantidade: <input type="number" name="quantidade"><br><br>
+
+Operador: <input name="operador"><br><br>
+
+Status:
+<select name="status">
+  <option>Disponível</option>
+  <option>Ocupado</option>
+  <option>Alergênico</option>
+</select><br><br>
+
+Turno:
+<select name="turno">
+  <option>1º Turno</option>
+  <option>2º Turno</option>
+  <option>3º Turno</option>
+</select><br><br>
+
+<button type="submit">Salvar</button>
+</form>
+"""
+
+def conectar():
+    return sqlite3.connect("database.db")
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    if request.method == "POST":
+        dados = (
+            request.form["solicitante"],
+            request.form["setor"],
+            request.form["material"],
+            request.form["cor"],
+            request.form["quantidade"],
+            request.form["operador"],
+            request.form["status"],
+            request.form["turno"]
+        )
+        con = conectar()
+        cur = con.cursor()
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS agendamentos (
+                solicitante TEXT,
+                setor TEXT,
+                material TEXT,
+                cor TEXT,
+                quantidade INTEGER,
+                operador TEXT,
+                status TEXT,
+                turno TEXT
+            )
+        """)
+        cur.execute("INSERT INTO agendamentos VALUES (?,?,?,?,?,?,?,?)", dados)
+        con.commit()
+        con.close()
+    return render_template_string(HTML)
+
+if __name__ == "__main__":
+    app.run(debug=True)
